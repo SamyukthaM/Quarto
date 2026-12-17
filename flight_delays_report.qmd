@@ -1,0 +1,147 @@
+---
+title: "Which Airlines Get You There On Time?"
+subtitle: "Briefing for the Operations Team: NYC departures, 2013"
+author: "Samyuktha"
+date: today
+format:
+  html:
+    toc: true
+    embed-resources: true
+    theme: cosmo
+execute:
+  echo: false
+  message: false
+  warning: false
+---
+
+```{r}
+#| label: setup
+library(dplyr)
+library(ggplot2)
+library(knitr)
+library(nycflights13)
+```
+
+```{r}
+#| label: wrangle
+carrier_perf <- flights |>
+  mutate(
+    status = case_when(
+      is.na(dep_time)  ~ "Cancelled",
+      is.na(arr_delay) ~ "Diverted / unknown",
+      arr_delay < 15   ~ "On time",
+      TRUE             ~ "Late"
+    )
+  ) |>
+  group_by(carrier) |>
+  summarise(
+    flights      = n(),
+    on_time_pct  = 100 * mean(status == "On time"),
+    late_pct     = 100 * mean(status == "Late"),
+    cancel_pct   = 100 * mean(status == "Cancelled"),
+    median_delay = median(arr_delay, na.rm = TRUE),
+    mean_delay   = mean(arr_delay, na.rm = TRUE),
+    .groups = "drop"
+  ) |>
+  filter(flights >= 1000) |>
+  left_join(airlines, by = "carrier") |>
+  mutate(name = sub(" Inc\\.| Co\\.| Corporation", "", name)) |>
+  arrange(desc(on_time_pct))
+
+n_total    <- nrow(flights)
+n_carriers <- nrow(carrier_perf)
+best       <- carrier_perf |> slice(1)
+worst      <- carrier_perf |> slice(n())
+overall_on_time <- 100 * mean(flights$arr_delay < 15, na.rm = TRUE)
+```
+
+## The question
+
+The operations team wants to know **which airlines are the most reliable partners
+for flights out of New York**. "Reliable" here means one simple thing a passenger
+cares about: *did the plane arrive on time?*
+
+## Approach
+
+We used every domestic departure from the three New York airports (JFK, LGA, EWR)
+in 2013, a total of **`r format(n_total, big.mark = ",")` flights**.
+
+- A flight is **on time** if it arrived **less than 15 minutes late**, the official
+  definition used by the US Department of Transportation.
+- **Cancelled flights count as not on time.** Leaving them out would flatter the airlines.
+- We kept the **`r n_carriers` airlines with at least 1,000 flights**, so a few lucky
+  or unlucky flights cannot distort the ranking.
+- We report the **median** delay as well as the mean, because a few flights that are
+  hours late pull the average up.
+
+## Results
+
+Across all airlines, **`r round(overall_on_time)`%** of flights that landed arrived on
+time. `r best$name` reached **`r round(best$on_time_pct)`%**, while `r worst$name`
+managed only **`r round(worst$on_time_pct)`%**.
+
+```{r}
+#| label: fig-ontime
+#| fig-cap: "Share of flights arriving less than 15 minutes late (cancelled flights count as not on time). NYC departures, 2013."
+#| fig-width: 8
+#| fig-height: 5
+carrier_perf |>
+  mutate(
+    name      = reorder(name, on_time_pct),
+    highlight = case_when(
+      on_time_pct == max(on_time_pct) ~ "best",
+      on_time_pct == min(on_time_pct) ~ "worst",
+      TRUE                            ~ "other"
+    )
+  ) |>
+  ggplot(aes(x = on_time_pct, y = name, fill = highlight)) +
+  geom_col(width = 0.7) +
+  geom_text(aes(label = paste0(round(on_time_pct), "%")),
+            hjust = 1.2, color = "white", fontface = "bold", size = 3.8) +
+  scale_fill_manual(values = c(best = "#2C7FB8", worst = "#D95F02", other = "grey70"),
+                    guide = "none") +
+  scale_x_continuous(limits = c(0, 100), breaks = seq(0, 100, 20),
+                     labels = function(x) paste0(x, "%"), expand = c(0, 0)) +
+  labs(x = "Flights on time", y = NULL) +
+  theme_minimal(base_size = 13) +
+  theme(
+    panel.grid   = element_blank(),
+    axis.line.x  = element_line(color = "grey50", linewidth = 0.3),
+    axis.ticks.x = element_line(color = "grey50", linewidth = 0.3),
+    axis.text.y  = element_text(color = "grey20")
+  )
+```
+
+The median delay is negative for most airlines: the typical flight lands a few minutes
+**early**, and the problem is a minority of badly delayed flights.
+
+```{r}
+#| label: tbl-carriers
+#| tbl-cap: "Reliability by airline, NYC departures 2013 (airlines with at least 1,000 flights), sorted by on-time rate."
+carrier_perf |>
+  transmute(
+    Airline               = name,
+    Flights               = format(flights, big.mark = ","),
+    `On time (%)`         = round(on_time_pct, 1),
+    `Late (%)`            = round(late_pct, 1),
+    `Cancelled (%)`       = round(cancel_pct, 1),
+    `Median delay (min)`  = round(median_delay),
+    `Average delay (min)` = round(mean_delay, 1)
+  ) |>
+  kable(align = "lrrrrrr")
+```
+
+## Conclusion and recommendation
+
+- **The most reliable airline is `r best$name`**: about `r round(best$on_time_pct / 10)`
+  in 10 of its flights arrive on time. **`r worst$name` is the least reliable**, with
+  only about `r round(worst$on_time_pct / 10)` in 10.
+- **For time-critical trips** (connections, crew positioning, urgent cargo), prefer the
+  airlines at the top of the chart.
+- **For the airlines at the bottom**, most flights are fine, but more of them go badly
+  wrong. Build extra buffer time into connections on these airlines.
+
+**What this analysis cannot tell us:** the data covers only New York departures in 2013
+and does not record *why* a flight was late (weather, air traffic control or the airline
+itself). Airlines also fly different routes. These results describe what happened; they
+do not prove that one airline is better run than another.
