@@ -4,6 +4,29 @@ A short Quarto report that briefs a (fictional) airline operations team on fligh
 using the `nycflights13` dataset: all 336,776 domestic flights that left New York City
 (JFK, LGA, EWR) in 2013.
 
+Made for the *Communication* exercise in **Advanced Statistical Methods & Optimization**
+(WS 2026/27), 14 December 2026.
+
+**Language:** the whole analysis is written in **R** (`dplyr` for data wrangling, `ggplot2`
+for the chart, `knitr` for the table). The R code lives inside the Quarto file.
+
+## Why Quarto is needed
+
+The report is a Quarto document (`.qmd`). A `.qmd` file mixes normal text (Markdown) with
+chunks of R code. Quarto is the program that turns it into the finished report:
+
+1. It runs every R code chunk (through `knitr`), so the numbers, chart and table are
+   calculated fresh from the data each time.
+2. It puts the results (chart, table, inline numbers like "76%") into the text.
+3. It converts everything with Pandoc into one self-contained HTML page.
+
+Without Quarto you would only have separate R scripts plus numbers copied into a document by
+hand. With Quarto the text and the analysis stay in one file, so the report is
+**reproducible**: anyone can render it again and get the same results, and a change in the
+data or code updates the whole report automatically. Quarto also handles the layout:
+table of contents, numbered figure and table captions, hidden code (`echo: false`) and the
+theme.
+
 ## What the report shows
 
 - **Question:** which airlines are the most reliable partners for flights out of New York?
