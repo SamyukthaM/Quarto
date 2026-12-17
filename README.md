@@ -57,7 +57,9 @@ theme.
 | File | What it is |
 |---|---|
 | `flight_delays_report.qmd` | The Quarto source: text plus R code |
-| `flight_delays_report.html` | The rendered report. Download it and open it in any browser |
+
+The rendered HTML is not stored in the repo. Render the `.qmd` (see below) to create
+`flight_delays_report.html`, then open it in any browser.
 
 ## How to reproduce
 
