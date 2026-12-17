@@ -4,9 +4,6 @@ A short Quarto report that briefs a (fictional) airline operations team on fligh
 using the `nycflights13` dataset: all 336,776 domestic flights that left New York City
 (JFK, LGA, EWR) in 2013.
 
-Made for the *Communication* exercise in **Advanced Statistical Methods & Optimization**
-(WS 2026/27), 14 December 2026.
-
 **Language:** the whole analysis is written in **R** (`dplyr` for data wrangling, `ggplot2`
 for the chart, `knitr` for the table). The R code lives inside the Quarto file.
 
