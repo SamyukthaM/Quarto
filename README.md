@@ -4,9 +4,6 @@ A short Quarto report that briefs a (fictional) airline operations team on fligh
 using the `nycflights13` dataset: all 336,776 domestic flights that left New York City
 (JFK, LGA, EWR) in 2013.
 
-Made for the *Communication* exercise in **Advanced Statistical Methods & Optimization**
-(WS 2026/27), 14 December 2026.
-
 ## What the report shows
 
 - **Question:** which airlines are the most reliable partners for flights out of New York?
